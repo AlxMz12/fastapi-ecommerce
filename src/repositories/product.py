@@ -10,13 +10,25 @@ def get_all(db: Session) -> list[Product]:
     """Obtener todas las productos"""
 
     # SELECT * FROM categories ORDER BY id
-    return db.scalars(select(Product).order_by(Product.id))
+    return list(db.scalars(select(Product).order_by(Product.id)))
 
 
 def get_by_id(db: Session, product_id: int) -> Optional[Product]:
     """Obtener producto por id"""
 
     return db.get(Product, product_id) 
+
+
+def get_by_ids_for_update(db: Session, product_ids: list[int]) -> list[Product]:
+    """Obtener productos por ids bloqueando sus filas hasta terminar la transaccion"""
+
+    # Ordenar por id evita interbloqueos entre compras concurrentes
+    return list(db.scalars(
+        select(Product)
+        .where(Product.id.in_(product_ids))
+        .order_by(Product.id)
+        .with_for_update()
+    ))
 
 
 def create(db: Session, data: dict) -> Product:
